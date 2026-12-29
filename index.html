@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>長笛新手即時聽音闖關遊戲</title>
+  <title>長笛初學者互動練習</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -106,6 +106,94 @@
       padding: 4px 10px;
       border-radius: 999px;
       font-weight: 700;
+    }
+    .practice-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .practice-heading h2 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+    .practice-heading p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+    .progress-notice {
+      margin: 0 0 10px;
+      color: #fde68a;
+      font-size: 0.82rem;
+    }
+    .reset-progress {
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 6px 8px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .practice-stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .practice-stat {
+      padding: 10px;
+      border-radius: 10px;
+      background: #0f172a;
+    }
+    .practice-stat strong {
+      display: block;
+      color: var(--accent);
+      font-size: 1.1rem;
+    }
+    .practice-stat span {
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+    .weekly-heading {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 14px 0 8px;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+    .week-chart {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+      height: 76px;
+    }
+    .week-day {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 4px;
+      min-width: 0;
+      color: var(--muted);
+      font-size: 0.7rem;
+    }
+    .week-track {
+      display: flex;
+      align-items: flex-end;
+      width: 100%;
+      height: 52px;
+      overflow: hidden;
+      border-radius: 5px;
+      background: #0f172a;
+    }
+    .week-bar {
+      width: 100%;
+      min-height: 0;
+      border-radius: 5px;
+      background: linear-gradient(180deg, #38bdf8, #0284c7);
     }
     .target-box {
       text-align: center;
@@ -322,8 +410,8 @@
 <body>
   <div class="app">
     <header>
-      <h1>🎵 長笛新手即時聽音闖關</h1>
-      <p>對著麥克風吹出目標音，維持穩定即可過關！</p>
+      <h1>🎵 長笛初學者即時聽音練習</h1>
+      <p>跟著指法提示吹奏目標音，並持續累積每日練習紀錄。</p>
     </header>
 
     <div class="card">
@@ -340,6 +428,40 @@
         <button class="btn btn-demo" id="demoBtn">🔊 聽示範音</button>
       </div>
       <div class="error-banner" id="errorBanner"></div>
+    </div>
+
+    <div class="card practice-card">
+      <div class="practice-heading">
+        <div>
+          <h2>長期練習紀錄</h2>
+          <p>只保存在這個瀏覽器；練習時間只計算偵測到音高的時段。</p>
+        </div>
+        <button class="reset-progress" id="resetProgressBtn" type="button">清除紀錄</button>
+      </div>
+      <p class="progress-notice" id="progressNotice" role="status" aria-live="polite" hidden></p>
+      <div class="practice-stats">
+        <div class="practice-stat">
+          <strong id="todayPractice">0 分</strong>
+          <span>今日練習</span>
+        </div>
+        <div class="practice-stat">
+          <strong id="totalPractice">0 分</strong>
+          <span>累計練習</span>
+        </div>
+        <div class="practice-stat">
+          <strong id="practiceDays">0 天</strong>
+          <span>練習天數</span>
+        </div>
+        <div class="practice-stat">
+          <strong id="totalPassed">0</strong>
+          <span>累計過關音數</span>
+        </div>
+      </div>
+      <div class="weekly-heading">
+        <span>最近 7 日練習時間</span>
+        <strong id="weeklyPractice">0 分</strong>
+      </div>
+      <div class="week-chart" id="weekChart" role="img" aria-label="最近七日練習時間圖"></div>
     </div>
 
     <div class="card">
@@ -424,9 +546,12 @@
     let audioCtx = null;
     let analyser = null;
     let mediaStream = null;
+    let mediaSource = null;
     let isListening = false;
+    let isStarting = false;
     let rafId = null;
     let buffer = null;
+    let correlationBuffer = null;
 
     const micBtn = document.getElementById('micBtn');
     const demoBtn = document.getElementById('demoBtn');
@@ -445,6 +570,157 @@
     const songStripEl = document.getElementById('songStrip');
     const modeDescEl = document.getElementById('modeDesc');
     const freePickerEl = document.getElementById('freePicker');
+    const progressNoticeEl = document.getElementById('progressNotice');
+    const todayPracticeEl = document.getElementById('todayPractice');
+    const totalPracticeEl = document.getElementById('totalPractice');
+    const practiceDaysEl = document.getElementById('practiceDays');
+    const totalPassedEl = document.getElementById('totalPassed');
+    const weeklyPracticeEl = document.getElementById('weeklyPractice');
+    const weekChartEl = document.getElementById('weekChart');
+    const resetProgressBtn = document.getElementById('resetProgressBtn');
+
+    const PROGRESS_STORAGE_KEY = 'flute-practice-progress-v1';
+    let progressStorageAvailable = true;
+    let progress = loadProgress();
+    let lastProgressRenderAt = 0;
+    let lastProgressSaveAt = 0;
+
+    function emptyProgress() {
+      return { totalPracticeMs: 0, totalPassed: 0, days: {} };
+    }
+
+    function isValidProgress(value) {
+      return value &&
+        typeof value === 'object' &&
+        Number.isFinite(value.totalPracticeMs) &&
+        value.totalPracticeMs >= 0 &&
+        Number.isInteger(value.totalPassed) &&
+        value.totalPassed >= 0 &&
+        value.days &&
+        typeof value.days === 'object' &&
+        !Array.isArray(value.days) &&
+        Object.entries(value.days).every(([date, day]) =>
+          /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+          day &&
+          Number.isFinite(day.practiceMs) &&
+          day.practiceMs >= 0 &&
+          Number.isInteger(day.passed) &&
+          day.passed >= 0
+        );
+    }
+
+    function showProgressNotice(message) {
+      progressNoticeEl.textContent = message;
+      progressNoticeEl.hidden = !message;
+    }
+
+    function loadProgress() {
+      try {
+        const saved = window.localStorage.getItem(PROGRESS_STORAGE_KEY);
+        if (!saved) return emptyProgress();
+        const parsed = JSON.parse(saved);
+        if (!isValidProgress(parsed)) throw new Error('Invalid saved progress');
+        return parsed;
+      } catch {
+        progressStorageAvailable = false;
+        showProgressNotice('無法讀取練習紀錄；目前不會覆寫舊資料。可使用「清除紀錄」重新開始。');
+        return emptyProgress();
+      }
+    }
+
+    function saveProgress() {
+      if (!progressStorageAvailable) return;
+      try {
+        window.localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(progress));
+      } catch {
+        progressStorageAvailable = false;
+        showProgressNotice('無法儲存練習紀錄，請確認瀏覽器允許此網站使用本機儲存空間。');
+      }
+    }
+
+    function getDateKey(date = new Date()) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    function getDayProgress(dateKey = getDateKey()) {
+      if (!progress.days[dateKey]) progress.days[dateKey] = { practiceMs: 0, passed: 0 };
+      return progress.days[dateKey];
+    }
+
+    function formatPracticeTime(milliseconds) {
+      const minutes = Math.floor(milliseconds / 60000);
+      if (minutes >= 60) {
+        return `${Math.floor(minutes / 60)} 小時 ${minutes % 60} 分`;
+      }
+      if (minutes > 0) return `${minutes} 分`;
+      const seconds = Math.floor(milliseconds / 1000);
+      return seconds > 0 ? `${seconds} 秒` : '0 分';
+    }
+
+    function updateProgressUI() {
+      const today = progress.days[getDateKey()] || { practiceMs: 0, passed: 0 };
+      todayPracticeEl.textContent = formatPracticeTime(today.practiceMs);
+      totalPracticeEl.textContent = formatPracticeTime(progress.totalPracticeMs);
+      totalPassedEl.textContent = progress.totalPassed.toLocaleString('zh-Hant');
+      practiceDaysEl.textContent = `${Object.values(progress.days).filter(day => day.practiceMs > 0 || day.passed > 0).length} 天`;
+
+      const now = new Date();
+      const days = [];
+      for (let offset = 6; offset >= 0; offset--) {
+        const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset);
+        const dateKey = getDateKey(date);
+        days.push({
+          dateKey,
+          label: new Intl.DateTimeFormat('zh-Hant', { weekday: 'short' }).format(date),
+          practiceMs: progress.days[dateKey]?.practiceMs || 0
+        });
+      }
+      const weeklyMs = days.reduce((total, day) => total + day.practiceMs, 0);
+      const maximumMs = Math.max(1, ...days.map(day => day.practiceMs));
+      weeklyPracticeEl.textContent = formatPracticeTime(weeklyMs);
+      weekChartEl.setAttribute('aria-label', `最近七日共練習 ${formatPracticeTime(weeklyMs)}`);
+      weekChartEl.innerHTML = days.map(day => {
+        const height = Math.round(day.practiceMs / maximumMs * 100);
+        return `<div class="week-day" title="${day.dateKey}：${formatPracticeTime(day.practiceMs)}">
+          <div class="week-track"><div class="week-bar" style="height:${height}%"></div></div>
+          <span>${day.label}</span>
+        </div>`;
+      }).join('');
+    }
+
+    function recordPracticeTime(milliseconds, now) {
+      const day = getDayProgress();
+      day.practiceMs += milliseconds;
+      progress.totalPracticeMs += milliseconds;
+
+      if (now - lastProgressRenderAt >= 1000) {
+        updateProgressUI();
+        lastProgressRenderAt = now;
+      }
+      if (now - lastProgressSaveAt >= 5000) {
+        saveProgress();
+        lastProgressSaveAt = now;
+      }
+    }
+
+    resetProgressBtn.onclick = () => {
+      if (!window.confirm('確定清除這個瀏覽器儲存的所有練習紀錄？此操作無法復原。')) return;
+      try {
+        window.localStorage.removeItem(PROGRESS_STORAGE_KEY);
+        progress = emptyProgress();
+        progressStorageAvailable = true;
+        showProgressNotice('');
+        updateProgressUI();
+      } catch {
+        showProgressNotice('無法清除練習紀錄，請檢查瀏覽器的網站資料設定。');
+      }
+    };
+
+    window.addEventListener('pagehide', saveProgress);
+    updateProgressUI();
 
     // 建立自由選音按鈕
     ALL_ORDER.forEach(k => {
@@ -541,6 +817,7 @@
     };
 
     micBtn.onclick = async () => {
+      if (isStarting) return;
       if (isListening) {
         stopMic();
       } else {
@@ -550,17 +827,20 @@
 
     async function startMic() {
       errorBanner.style.display = 'none';
+      if (isStarting || isListening) return;
+      isStarting = true;
+      micBtn.disabled = true;
       try {
         audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
         if (audioCtx.state === 'suspended') await audioCtx.resume();
         mediaStream = await navigator.mediaDevices.getUserMedia({
           audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
         });
-        const source = audioCtx.createMediaStreamSource(mediaStream);
+        mediaSource = audioCtx.createMediaStreamSource(mediaStream);
         analyser = audioCtx.createAnalyser();
         analyser.fftSize = 4096;
         buffer = new Float32Array(analyser.fftSize);
-        source.connect(analyser);
+        mediaSource.connect(analyser);
 
         isListening = true;
         micBtn.textContent = '⏹ 停止偵測';
@@ -568,16 +848,33 @@
         micBtn.classList.add('btn-stop');
         lastFrameTime = performance.now();
         loop();
-      } catch (err) {
+      } catch {
+        releaseMicResources();
         errorBanner.textContent = '無法開啟麥克風：請確認瀏覽器已允許麥克風權限，且網頁是在安全環境（HTTPS 或本機）中開啟。';
         errorBanner.style.display = 'block';
+      } finally {
+        isStarting = false;
+        micBtn.disabled = false;
       }
+    }
+
+    function releaseMicResources() {
+      if (mediaSource) {
+        mediaSource.disconnect();
+        mediaSource = null;
+      }
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(track => track.stop());
+        mediaStream = null;
+      }
+      analyser = null;
+      buffer = null;
     }
 
     function stopMic() {
       isListening = false;
       if (rafId) cancelAnimationFrame(rafId);
-      if (mediaStream) mediaStream.getTracks().forEach(t => t.stop());
+      releaseMicResources();
       micBtn.textContent = '🎤 啟動麥克風';
       micBtn.classList.remove('btn-stop');
       micBtn.classList.add('btn-primary');
@@ -588,44 +885,47 @@
 
     // 自相關演算法偵測基頻
     function autoCorrelate(buf, sampleRate) {
-      let SIZE = buf.length;
+      const size = buf.length;
       let rms = 0;
-      for (let i = 0; i < SIZE; i++) rms += buf[i] * buf[i];
-      rms = Math.sqrt(rms / SIZE);
+      for (let i = 0; i < size; i++) rms += buf[i] * buf[i];
+      rms = Math.sqrt(rms / size);
       if (rms < 0.015) return -1;
 
-      let r1 = 0, r2 = SIZE - 1, thres = 0.2;
-      for (let i = 0; i < SIZE / 2; i++) {
-        if (Math.abs(buf[i]) < thres) { r1 = i; break; }
-      }
-      for (let i = 1; i < SIZE / 2; i++) {
-        if (Math.abs(buf[SIZE - i]) < thres) { r2 = SIZE - i; break; }
-      }
-      buf = buf.slice(r1, r2);
-      SIZE = buf.length;
-
-      const c = new Float32Array(SIZE);
-      for (let i = 0; i < SIZE; i++) {
-        let sum = 0;
-        for (let j = 0; j < SIZE - i; j++) sum += buf[j] * buf[j + i];
-        c[i] = sum;
+      const minLag = Math.max(2, Math.floor(sampleRate / 1200));
+      const maxLag = Math.min(size - 2, Math.ceil(sampleRate / 240));
+      if (maxLag <= minLag) return -1;
+      if (!correlationBuffer || correlationBuffer.length <= maxLag) {
+        correlationBuffer = new Float32Array(maxLag + 1);
       }
 
-      let d = 0;
-      while (d < SIZE - 1 && c[d] > c[d + 1]) d++;
-      let maxval = -1, maxpos = -1;
-      for (let i = d; i < SIZE; i++) {
-        if (c[i] > maxval) { maxval = c[i]; maxpos = i; }
+      let bestLag = -1;
+      let bestScore = -Infinity;
+      for (let lag = minLag; lag <= maxLag; lag++) {
+        let cross = 0;
+        let leftEnergy = 0;
+        let rightEnergy = 0;
+        for (let i = 0; i < size - lag; i++) {
+          const left = buf[i];
+          const right = buf[i + lag];
+          cross += left * right;
+          leftEnergy += left * left;
+          rightEnergy += right * right;
+        }
+        const score = cross / Math.sqrt(leftEnergy * rightEnergy);
+        correlationBuffer[lag] = score;
+        if (score > bestScore) {
+          bestScore = score;
+          bestLag = lag;
+        }
       }
-      if (maxpos <= 0) return -1;
+      if (bestLag <= minLag || bestLag >= maxLag || bestScore <= 0) return -1;
 
-      let T0 = maxpos;
-      const x1 = c[T0 - 1], x2 = c[T0], x3 = c[T0 + 1];
-      const a = (x1 + x3 - 2 * x2) / 2;
-      const b = (x3 - x1) / 2;
-      if (a) T0 = T0 - b / (2 * a);
-
-      const freq = sampleRate / T0;
+      const left = correlationBuffer[bestLag - 1];
+      const center = correlationBuffer[bestLag];
+      const right = correlationBuffer[bestLag + 1];
+      const denominator = left - 2 * center + right;
+      const offset = denominator ? Math.max(-1, Math.min(1, 0.5 * (left - right) / denominator)) : 0;
+      const freq = sampleRate / (bestLag + offset);
       if (freq < 240 || freq > 1200) return -1;
       return freq;
     }
@@ -647,6 +947,10 @@
     function nextChallenge() {
       score++;
       scoreEl.textContent = score;
+      progress.totalPassed++;
+      getDayProgress().passed++;
+      saveProgress();
+      updateProgressUI();
       playSuccessChime();
       holdMs = 0;
 
@@ -672,6 +976,7 @@
 
       analyser.getFloatTimeDomainData(buffer);
       const freq = autoCorrelate(buffer, audioCtx.sampleRate);
+      if (freq !== -1) recordPracticeTime(dt, now);
       const targetFreq = NOTES[currentKey].freq;
       const requiredHold = mode === 'song' ? 850 : 1400;
 
