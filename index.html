@@ -480,11 +480,11 @@
         <div class="fingering-title">指法提示（亮色 = 按下 / 空心 = 放開）</div>
         <div class="hands">
           <div class="hand-group">
-            <div class="hand-label">左手 (LH)</div>
+            <div class="hand-label">左手按鍵</div>
             <div class="keys" id="lhKeys"></div>
           </div>
           <div class="hand-group">
-            <div class="hand-label">右手 (RH)</div>
+            <div class="hand-label">右手按鍵</div>
             <div class="keys" id="rhKeys"></div>
           </div>
         </div>
@@ -530,8 +530,10 @@
       D4: { name: 'D4', solfege: '中音 Re', freq: 293.66, lh: [1,1,1,1,0], rh: [1,1,1,0], tip: '注意！右手小指要放開，其餘手指全按。' }
     };
 
-    const LH_LABELS = ['T', '1', '2', '3', '4'];
-    const RH_LABELS = ['1', '2', '3', 'Eb'];
+    const LH_LABELS = ['拇', '食', '中', '無', '小'];
+    const LH_KEY_NAMES = ['左手拇指', '左手食指', '左手中指', '左手無名指', '左手小指'];
+    const RH_LABELS = ['食', '中', '無', 'Eb'];
+    const RH_KEY_NAMES = ['右手食指', '右手中指', '右手無名指', '右手小指（降 E 鍵）'];
     const BAG_POOL = ['B4', 'A4', 'G4'];
     const ALL_ORDER = ['D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5'];
     const MARY_SONG = ['B4', 'A4', 'G4', 'A4', 'B4', 'B4', 'B4', 'A4', 'A4', 'A4', 'B4', 'B4', 'B4'];
@@ -768,10 +770,10 @@
       tipTextEl.textContent = n.tip;
 
       lhKeysEl.innerHTML = n.lh.map((v, i) =>
-        `<div class="key lh ${v ? 'pressed' : ''}">${LH_LABELS[i]}</div>`
+        `<div class="key lh ${v ? 'pressed' : ''}" title="${LH_KEY_NAMES[i]}" aria-label="${LH_KEY_NAMES[i]}">${LH_LABELS[i]}</div>`
       ).join('');
       rhKeysEl.innerHTML = n.rh.map((v, i) =>
-        `<div class="key rh ${v ? 'pressed' : ''}">${RH_LABELS[i]}</div>`
+        `<div class="key rh ${v ? 'pressed' : ''}" title="${RH_KEY_NAMES[i]}" aria-label="${RH_KEY_NAMES[i]}">${RH_LABELS[i]}</div>`
       ).join('');
 
       document.querySelectorAll('.note-pick').forEach(b => {
