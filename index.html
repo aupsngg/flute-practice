@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>長笛初學者互動練習</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-size='34' fill='%2338bdf8'%3E%E9%9F%B3%3C/text%3E%3C/svg%3E" />
+  <title>管樂與打擊樂學習平台</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -405,16 +406,157 @@
       font-size: 0.85rem;
       margin-top: 10px;
     }
+    /* ----- 綜合學習入口與打擊樂練習 ----- */
+    .suite-header {
+      text-align: left;
+      border-left: 4px solid #38bdf8;
+      padding-left: 12px;
+    }
+    .suite-header h1 { text-align: left; }
+    .suite-header p { text-align: left; }
+    .instrument-tabs {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .instrument-btn {
+      min-height: 72px;
+      border: 1px solid #475569;
+      border-radius: 14px;
+      background: #0f172a;
+      color: #e2e8f0;
+      cursor: pointer;
+      text-align: left;
+      padding: 12px;
+    }
+    .instrument-btn strong { display: block; font-size: 1rem; }
+    .instrument-btn span { display: block; margin-top: 4px; color: #94a3b8; font-size: 0.78rem; }
+    .instrument-btn.active {
+      background: #172e38;
+      border: 2px solid #38bdf8;
+      box-shadow: 0 8px 22px rgba(56, 189, 248, 0.12);
+    }
+    .week-progress {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .week-ring {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: conic-gradient(#38bdf8 var(--pct), #334155 0);
+      color: #e2e8f0;
+      font-weight: 800;
+      font-size: 0.78rem;
+    }
+    .week-ring::after {
+      content: "";
+      position: absolute;
+    }
+    .week-copy strong { display: block; }
+    .week-copy span { color: #94a3b8; font-size: 0.82rem; }
+    .lesson-list { display: grid; gap: 8px; }
+    .lesson {
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 11px;
+      background: #111c2e;
+      cursor: pointer;
+    }
+    .lesson.done { border-color: #22c55e; background: #11251f; }
+    .lesson.current { border: 2px solid #38bdf8; }
+    .lesson-top { display: flex; justify-content: space-between; gap: 8px; }
+    .lesson-title { font-weight: 800; }
+    .lesson-status { color: #94a3b8; font-size: 0.78rem; }
+    .lesson p { margin: 6px 0 0; color: #b8c5d6; font-size: 0.82rem; line-height: 1.5; }
+    .metronome {
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 14px;
+      background: #0f172a;
+    }
+    .beat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
+    .beat {
+      height: 38px;
+      border-radius: 8px;
+      background: #334155;
+      display: grid;
+      place-items: center;
+      color: #cbd5e1;
+      font-weight: 800;
+    }
+    .beat.active { background: #38bdf8; color: #0f172a; transform: scale(1.04); }
+    .metronome-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .range-label { display: flex; justify-content: space-between; color: #94a3b8; font-size: 0.82rem; }
+    input[type="range"] { width: 100%; accent-color: #38bdf8; }
+    .rhythm-pattern {
+      border-radius: 10px;
+      background: #111c2e;
+      border: 1px solid #334155;
+      padding: 12px;
+      margin-top: 10px;
+      text-align: center;
+    }
+    .rhythm-pattern strong { display: block; font-size: 1.15rem; letter-spacing: 0.12em; }
+    .rhythm-pattern span { color: #94a3b8; font-size: 0.78rem; }
+    .hidden-view { display: none !important; }
   </style>
 </head>
 <body>
   <div class="app">
-    <header>
-      <h1>🎵 長笛初學者即時聽音練習</h1>
-      <p>跟著指法提示吹奏目標音，並持續累積每日練習紀錄。</p>
+    <header class="suite-header">
+      <h1>管樂與打擊樂練習</h1>
+      <p>依你的主修安排課程、節拍練習與基礎音樂能力。</p>
     </header>
 
-    <div class="card">
+    <div class="card" id="instrumentCard">
+      <div class="instrument-tabs" role="tablist" aria-label="選擇主修">
+        <button type="button" class="instrument-btn active" data-instrument="flute" role="tab" aria-selected="true">
+          <strong>長笛練習</strong>
+          <span>音準、指法、發聲與旋律</span>
+        </button>
+        <button type="button" class="instrument-btn" data-instrument="percussion" role="tab" aria-selected="false">
+          <strong>打擊樂練習</strong>
+          <span>節拍、節奏、讀譜與技巧</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="card hidden-view" id="percussionView">
+      <div class="week-progress">
+        <div class="week-ring" id="weekRing" style="--pct: 8%">1/12</div>
+        <div class="week-copy">
+          <strong>打擊樂 12 週基礎課程</strong>
+          <span id="courseSummary">第 1 週：穩定拍點與持棒基礎</span>
+        </div>
+      </div>
+
+      <div class="metronome">
+        <div class="range-label"><span>節拍器速度</span><strong id="bpmValue">60 BPM</strong></div>
+        <input id="bpmRange" type="range" min="40" max="140" value="60" aria-label="節拍器速度" />
+        <div class="beat-row" id="beatRow" aria-label="四拍節拍指示">
+          <div class="beat">1</div><div class="beat">2</div><div class="beat">3</div><div class="beat">4</div>
+        </div>
+        <div class="metronome-controls">
+          <button type="button" class="btn btn-primary" id="metroStart">開始節拍器</button>
+          <button type="button" class="btn btn-stop" id="metroStop">停止</button>
+        </div>
+      </div>
+
+      <div class="rhythm-pattern" id="rhythmPattern">
+        <strong id="rhythmText">● ● ● ●</strong>
+        <span id="rhythmLabel">第 1 課：四拍均勻單擊</span>
+        <button type="button" class="btn btn-primary" id="completeWeekBtn" style="margin-top:12px;">完成本週</button>
+      </div>
+
+      <div class="lesson-list" id="lessonList"></div>
+    </div>
+
+    <div class="card" id="fluteControlCard">
       <div class="modes">
         <button class="mode-btn active" data-mode="bag">1. B-A-G 闖關</button>
         <button class="mode-btn" data-mode="song">2. 小綿羊挑戰</button>
@@ -430,7 +572,7 @@
       <div class="error-banner" id="errorBanner"></div>
     </div>
 
-    <div class="card practice-card">
+    <div class="card practice-card flute-view" id="fluteProgressCard">
       <div class="practice-heading">
         <div>
           <h2>長期練習紀錄</h2>
@@ -464,7 +606,7 @@
       <div class="week-chart" id="weekChart" role="img" aria-label="最近七日練習時間圖"></div>
     </div>
 
-    <div class="card">
+    <div class="card flute-view" id="fluteTargetCard">
       <div class="status-bar">
         <span id="modeDesc">目前模式：B-A-G 基礎三音闖關</span>
         <span class="score-badge">過關數：<span id="score">0</span></span>
@@ -1021,6 +1163,163 @@
     }
 
     renderTarget();
+  </script>
+  <script>
+  (function () {
+    'use strict';
+
+    var PERCUSSION_KEY = 'flute-suite-percussion-v1';
+    var LESSONS = [
+      ['穩定拍點與持棒', '站姿放鬆、持棒自然，左右手交替做四拍均勻單擊。'],
+      ['二分與全音符', '聽長拍，在同一擊點維持均勻延續，不搶拍。'],
+      ['八分音符', '把一拍分成左右手的「一二」；先慢後快。'],
+      ['四拍與三拍小節', '練習 3/4、4/4 切換，記住每小節的強拍。'],
+      ['休止符與重音', '休止時手停止運動，重音時提高控制而不是增加亂力。'],
+      ['雙擊與左右手平衡', '練習 RRLL 或 LLRR 連續雙擊，保持高度一致。'],
+      ['節奏讀譜', '先念拍，再用單擊演奏；每小節只練一種節奏。'],
+      ['重音與力度變化', '用相同擊點練習 p、mf、f，注意肢體不緊張。'],
+      ['合奏進出', '數休止小節，在指定第一拍準確進入並準確收尾。'],
+      ['速度控制', '在 60、80、100 BPM 中保持節拍一致與擊點準確。'],
+      ['綜合節奏複習', '合併休止、重音、八分與雙擊，完成一段自創節奏。'],
+      ['每週成果回顧', '錄一次短段落，分辨節拍穩定、讀譜與姿勢的強弱項。']
+    ];
+    var PATTERNS = [
+      '● ● ● ●',
+      '● 　● 　● 　●',
+      '● ● 　● ●',
+      '● 　● ● 　●',
+      '— ● 　— ●',
+      '● ● ● ●'
+    ];
+    var currentWeek = 1;
+    var completed = [];
+    try {
+      var saved = JSON.parse(localStorage.getItem(PERCUSSION_KEY) || '{}');
+      currentWeek = Number(saved.currentWeek) || 1;
+      completed = Array.isArray(saved.completed) ? saved.completed : [];
+    } catch (e) {}
+
+    function saveProgress() {
+      try { localStorage.setItem(PERCUSSION_KEY, JSON.stringify({ currentWeek: currentWeek, completed: completed })); } catch (e) {}
+    }
+
+    function renderLessons() {
+      var list = document.getElementById('lessonList');
+      list.innerHTML = LESSONS.map(function (lesson, i) {
+        var week = i + 1;
+        var isDone = completed.indexOf(week) !== -1;
+        var isCurrent = week === currentWeek;
+        return '<div class="lesson' + (isDone ? ' done' : '') + (isCurrent ? ' current' : '') + '" data-week="' + week + '" role="button" tabindex="0">' +
+          '<div class="lesson-top"><span class="lesson-title">第 ' + week + ' 週｜' + lesson[0] + '</span>' +
+          '<span class="lesson-status">' + (isDone ? '已完成' : (isCurrent ? '本週練習' : '未解鎖')) + '</span></div>' +
+          '<p>' + lesson[1] + '</p></div>';
+      }).join('');
+      var ring = document.getElementById('weekRing');
+      ring.textContent = currentWeek + '/12';
+      ring.style.setProperty('--pct', (currentWeek / 12 * 100) + '%');
+      document.getElementById('courseSummary').textContent = '第 ' + currentWeek + ' 週：' + LESSONS[currentWeek - 1][0];
+    }
+
+    function selectWeek(week) {
+      if (week > currentWeek + 1) return;
+      currentWeek = week;
+      saveProgress();
+      renderLessons();
+      var pattern = PATTERNS[(week - 1) % PATTERNS.length];
+      document.getElementById('rhythmText').textContent = pattern;
+      document.getElementById('rhythmLabel').textContent = '第 ' + week + ' 課：' + LESSONS[week - 1][0];
+    }
+
+    document.getElementById('lessonList').addEventListener('click', function (e) {
+      var lesson = e.target.closest('[data-week]');
+      if (!lesson) return;
+      var week = Number(lesson.getAttribute('data-week'));
+      selectWeek(week);
+    });
+    document.getElementById('lessonList').addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      var lesson = e.target.closest('[data-week]');
+      if (!lesson) return;
+      e.preventDefault();
+      selectWeek(Number(lesson.getAttribute('data-week')));
+    });
+    document.getElementById('completeWeekBtn').addEventListener('click', function () {
+      if (completed.indexOf(currentWeek) === -1) completed.push(currentWeek);
+      if (currentWeek < LESSONS.length) currentWeek++;
+      saveProgress();
+      renderLessons();
+      var pattern = PATTERNS[(currentWeek - 1) % PATTERNS.length];
+      document.getElementById('rhythmText').textContent = pattern;
+      document.getElementById('rhythmLabel').textContent = '第 ' + currentWeek + ' 課：' + LESSONS[currentWeek - 1][0];
+    });
+
+    document.querySelectorAll('.instrument-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var instrument = btn.getAttribute('data-instrument');
+        document.querySelectorAll('.instrument-btn').forEach(function (b) {
+          var on = b === btn;
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        var percussion = instrument === 'percussion';
+        document.getElementById('percussionView').classList.toggle('hidden-view', !percussion);
+        document.querySelectorAll('.flute-view').forEach(function (el) { el.classList.toggle('hidden-view', percussion); });
+        document.getElementById('fluteControlCard').classList.toggle('hidden-view', percussion);
+        if (instrument === 'flute' && typeof stopMic === 'function') stopMic();
+      });
+    });
+
+    var bpmRange = document.getElementById('bpmRange');
+    var bpmValue = document.getElementById('bpmValue');
+    var metroTimer = null;
+    var beatIndex = 0;
+    var metroContext = null;
+
+    function setBeat(index) {
+      var beats = document.querySelectorAll('#beatRow .beat');
+      beats.forEach(function (beat, i) { beat.classList.toggle('active', i === index); });
+    }
+
+    function tick() {
+      setBeat(beatIndex);
+      if (metroContext) {
+        var osc = metroContext.createOscillator();
+        var gain = metroContext.createGain();
+        osc.frequency.value = beatIndex === 0 ? 880 : 660;
+        gain.gain.setValueAtTime(0.0001, metroContext.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.12, metroContext.currentTime + 0.005);
+        gain.gain.exponentialRampToValueAtTime(0.0001, metroContext.currentTime + 0.055);
+        osc.connect(gain); gain.connect(metroContext.destination);
+        osc.start(); osc.stop(metroContext.currentTime + 0.06);
+      }
+      beatIndex = (beatIndex + 1) % 4;
+    }
+
+    function startMetronome() {
+      stopMetronome();
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) metroContext = metroContext || new Ctx();
+      beatIndex = 0;
+      tick();
+      metroTimer = setInterval(tick, 60000 / Number(bpmRange.value));
+    }
+
+    function stopMetronome() {
+      if (metroTimer) clearInterval(metroTimer);
+      metroTimer = null;
+      beatIndex = 0;
+      setBeat(-1);
+    }
+
+    bpmRange.addEventListener('input', function () {
+      bpmValue.textContent = bpmRange.value + ' BPM';
+      if (metroTimer) startMetronome();
+    });
+    document.getElementById('metroStart').addEventListener('click', startMetronome);
+    document.getElementById('metroStop').addEventListener('click', stopMetronome);
+
+    renderLessons();
+  })();
   </script>
 </body>
 </html>
